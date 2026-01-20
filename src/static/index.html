@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Recommendation Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #2d3748;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .tagline {
+            color: #718096;
+            font-size: 1.1rem;
+            font-weight: 400;
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            color: #4a5568;
+            font-weight: 600;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        input[type="text"]::placeholder {
+            color: #a0aec0;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .loading-spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            background: #f7fafc;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .results h2 {
+            color: #2d3748;
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+        }
+
+        .movie-year {
+            color: #718096;
+            font-size: 0.95rem;
+            margin-bottom: 15px;
+        }
+
+        .movie-details {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .detail-label {
+            color: #4a5568;
+            font-weight: 600;
+        }
+
+        .detail-value {
+            color: #2d3748;
+        }
+
+        .rating {
+            color: #ed8936;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .synopsis {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .synopsis h3 {
+            color: #4a5568;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .synopsis p {
+            color: #2d3748;
+            line-height: 1.7;
+        }
+
+        .optional-details {
+            margin-top: 15px;
+        }
+
+        .error {
+            display: none;
+            margin-top: 20px;
+            padding: 16px;
+            background: #fed7d7;
+            border-left: 4px solid #f56565;
+            border-radius: 8px;
+            color: #c53030;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .error-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .tagline {
+                font-size: 1rem;
+            }
+
+            .movie-details {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .detail-label {
+                margin-top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Movie Recommendation Generator</h1>
+            <p class="tagline">AI-powered movie recommendations</p>
+        </header>
+
+        <form id="recommendation-form" class="form-section">
+            <label for="query">What kind of movie are you looking for?</label>
+            <input
+                type="text"
+                id="query"
+                name="query"
+                placeholder="e.g., Recommend a sci-fi movie for a relaxing weekend"
+                required
+            >
+            <button type="submit" id="submit-btn">Get Recommendation</button>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>Finding the perfect movie for you...</p>
+        </div>
+
+        <div class="error" id="error">
+            <div class="error-title">Error</div>
+            <p id="error-message"></p>
+        </div>
+
+        <div class="results" id="results">
+            <h2 id="movie-title"></h2>
+            <p class="movie-year" id="movie-year"></p>
+
+            <div class="movie-details">
+                <span class="detail-label">Genre:</span>
+                <span class="detail-value" id="movie-genre"></span>
+
+                <span class="detail-label">Rating:</span>
+                <span class="detail-value rating" id="movie-rating"></span>
+            </div>
+
+            <div class="optional-details" id="optional-details"></div>
+
+            <div class="synopsis">
+                <h3>Synopsis</h3>
+                <p id="movie-synopsis"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('recommendation-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const error = document.getElementById('error');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Clear previous results and errors
+            results.classList.remove('active');
+            error.classList.remove('active');
+
+            // Get query value
+            const query = document.getElementById('query').value.trim();
+
+            if (!query) {
+                showError('Please enter a movie query');
+                return;
+            }
+
+            // Show loading state
+            loading.classList.add('active');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Loading...';
+
+            try {
+                // Call the API
+                const response = await fetch('/recommend', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query: query })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ detail: 'Unknown error occurred' }));
+                    throw new Error(errorData.detail || `Server error: ${response.status}`);
+                }
+
+                const recommendation = await response.json();
+                displayRecommendation(recommendation);
+
+            } catch (err) {
+                console.error('Error:', err);
+                showError(err.message || 'Failed to get recommendation. Please try again.');
+            } finally {
+                // Hide loading state
+                loading.classList.remove('active');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Get Recommendation';
+            }
+        });
+
+        function displayRecommendation(recommendation) {
+            // Display title and year
+            document.getElementById('movie-title').textContent = recommendation.title;
+            document.getElementById('movie-year').textContent = `(${recommendation.year})`;
+
+            // Display genre
+            document.getElementById('movie-genre').textContent = recommendation.genre;
+
+            // Display rating
+            document.getElementById('movie-rating').textContent = `${recommendation.rating}/10`;
+
+            // Display synopsis
+            document.getElementById('movie-synopsis').textContent = recommendation.synopsis;
+
+            // Display optional details (director and lead actor)
+            const optionalDetails = document.getElementById('optional-details');
+            optionalDetails.innerHTML = '';
+
+            if (recommendation.director) {
+                const directorDiv = document.createElement('div');
+                directorDiv.style.display = 'grid';
+                directorDiv.style.gridTemplateColumns = 'auto 1fr';
+                directorDiv.style.gap = '12px';
+                directorDiv.style.marginBottom = '8px';
+
+                const directorLabel = document.createElement('span');
+                directorLabel.className = 'detail-label';
+                directorLabel.textContent = 'Director:';
+
+                const directorValue = document.createElement('span');
+                directorValue.className = 'detail-value';
+                directorValue.textContent = recommendation.director;
+
+                directorDiv.appendChild(directorLabel);
+                directorDiv.appendChild(directorValue);
+                optionalDetails.appendChild(directorDiv);
+            }
+
+            if (recommendation.lead_actor) {
+                const actorDiv = document.createElement('div');
+                actorDiv.style.display = 'grid';
+                actorDiv.style.gridTemplateColumns = 'auto 1fr';
+                actorDiv.style.gap = '12px';
+
+                const actorLabel = document.createElement('span');
+                actorLabel.className = 'detail-label';
+                actorLabel.textContent = 'Lead Actor:';
+
+                const actorValue = document.createElement('span');
+                actorValue.className = 'detail-value';
+                actorValue.textContent = recommendation.lead_actor;
+
+                actorDiv.appendChild(actorLabel);
+                actorDiv.appendChild(actorValue);
+                optionalDetails.appendChild(actorDiv);
+            }
+
+            // Show results
+            results.classList.add('active');
+        }
+
+        function showError(message) {
+            document.getElementById('error-message').textContent = message;
+            error.classList.add('active');
+        }
+    </script>
+</body>
+</html>
